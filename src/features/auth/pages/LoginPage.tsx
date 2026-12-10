@@ -9,8 +9,12 @@ import TextField from '@/components/TextField'
 
 function getErrorMessage(error: unknown) {
   if (error instanceof ApiError) {
-    if (error.code === 'INVALID_CREDENTIALS') return '이메일 또는 비밀번호가 올바르지 않아요.'
-    if (error.code === 'ACCOUNT_LOCKED') return '로그인 시도가 많아 잠시 잠겼어요. 10분 뒤에 다시 시도해 주세요.'
+    if (error.status === 401 || error.code === 'INVALID_CREDENTIALS') {
+      return '이메일 또는 비밀번호가 올바르지 않아요.'
+    }
+    if (error.status === 429 || error.code === 'ACCOUNT_LOCKED') {
+      return '로그인 시도가 많아 잠시 잠겼어요. 10분 뒤에 다시 시도해 주세요.'
+    }
   }
   return '로그인에 실패했어요. 잠시 후 다시 시도해 주세요.'
 }
