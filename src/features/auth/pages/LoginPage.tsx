@@ -22,8 +22,12 @@ function getErrorMessage(error: unknown) {
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const state = location.state as { signedUpEmail?: string; redirectTo?: string } | null
   // 회원가입 직후 넘어온 경우 가입한 이메일
-  const signedUpEmail = (location.state as { signedUpEmail?: string } | null)?.signedUpEmail
+  const signedUpEmail = state?.signedUpEmail
+  // 초대 화면 등에서 넘어온 경우 로그인 후 돌아갈 곳 (앱 내부 경로만 허용)
+  const redirectTo =
+    state?.redirectTo?.startsWith('/') && !state.redirectTo.startsWith('//') ? state.redirectTo : undefined
   const [email, setEmail] = useState(signedUpEmail ?? '')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState(signedUpEmail ? '회원가입이 완료됐어요. 로그인해 주세요.' : '')
@@ -40,7 +44,7 @@ export default function LoginPage() {
     setMessage('')
     try {
       const res = await login({ email: email.trim(), password })
-      navigate(res.onboarding_required ? '/onboarding' : '/home', { replace: true })
+      navigate(redirectTo ?? (res.onboarding_required ? '/onboarding' : '/home'), { replace: true })
     } catch (error) {
       setMessage(getErrorMessage(error))
     } finally {
