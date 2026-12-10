@@ -1,4 +1,5 @@
 import { PURPOSE_LABELS, type MeetingDetail, type MeetingStatus } from '@/api/meetings'
+import { formatMeetingAt } from '../formatMeetingAt'
 
 const STATUS_TEXT: Record<MeetingStatus, string> = {
   WAITING: '입력 대기',
@@ -7,20 +8,6 @@ const STATUS_TEXT: Record<MeetingStatus, string> = {
   CONFIRMED: '장소 확정',
   PAST: '지난 약속',
   EXPIRED: '만료된 약속',
-}
-
-const dateFormat = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul',
-  month: 'long',
-  day: 'numeric',
-  weekday: 'short',
-})
-const timeFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' })
-
-/** "2026-12-05T19:00:00+09:00" → "12월 5일 (금) · 오후 7:00 도착" */
-function formatMeetingAt(meetingAt: string) {
-  const date = new Date(meetingAt)
-  return `${dateFormat.format(date)} · ${timeFormat.format(date)} 도착`
 }
 
 interface MeetingSummaryCardProps {
