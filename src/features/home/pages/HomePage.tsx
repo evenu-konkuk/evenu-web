@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import homeImage from '@/assets/home-image.jpg'
 import Logo from '@/components/Logo'
 import HowItWorksSection from '../components/HowItWorksSection'
+import JoinByLinkSheet from '../components/JoinByLinkSheet'
 
 export default function HomePage() {
+  const [joinSheetOpen, setJoinSheetOpen] = useState(false)
+
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex items-center justify-between px-5 pt-6">
@@ -87,9 +91,9 @@ export default function HomePage() {
           새 약속 만들기
           <i className="ri-arrow-right-line text-base" />
         </Link>
-        {/* TODO: 초대 링크 붙여넣기 흐름이 정해지면 연결 */}
         <button
           type="button"
+          onClick={() => setJoinSheetOpen(true)}
           className="mt-2 inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border border-accent-300 bg-accent-50 px-4 text-sm font-semibold text-accent-900 transition-colors hover:bg-accent-100"
         >
           <i className="ri-link text-base" />
@@ -99,6 +103,8 @@ export default function HomePage() {
           약속 만들기는 로그인 후 가능해요. 이미 초대받았다면 링크만 붙여넣어 주세요.
         </p>
       </div>
+
+      {joinSheetOpen && <JoinByLinkSheet onClose={() => setJoinSheetOpen(false)} />}
     </div>
   )
 }
