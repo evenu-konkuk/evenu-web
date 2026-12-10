@@ -57,6 +57,11 @@ export function getCurrentUser() {
   return apiFetch<CurrentUserResponse>('/api/v1/auth/me')
 }
 
+/** 로그아웃 (POST /api/v1/auth/logout) */
+export function logout() {
+  return apiFetch<void>('/api/v1/auth/logout', { method: 'POST' })
+}
+
 /** 이메일 로그인 (POST /api/v1/auth/login) */
 export function login(body: LoginRequest) {
   return apiFetch<LoginResponse>('/api/v1/auth/login', {
