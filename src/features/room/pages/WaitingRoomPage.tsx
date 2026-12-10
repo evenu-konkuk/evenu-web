@@ -91,6 +91,12 @@ export default function WaitingRoomPage() {
     return () => source.close()
   }, [meetingId, navigate, refresh])
 
+  // 방장이 계산을 시작하면 참여자도 계산 중 화면으로 이동
+  const meetingStatus = meeting?.status
+  useEffect(() => {
+    if (meetingStatus === 'CALCULATING') navigate(`/meetings/${meetingId}/calculating`, { replace: true })
+  }, [meetingStatus, meetingId, navigate])
+
   // 안내 문구는 잠깐 보여주고 사라짐
   useEffect(() => {
     if (!toast) return
