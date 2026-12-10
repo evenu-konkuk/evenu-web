@@ -14,12 +14,52 @@ export interface LoginResponse {
   onboarding_required: boolean
 }
 
+export interface Agreements {
+  terms: boolean
+  privacy: boolean
+  location: boolean
+}
+
+export interface SignupRequest {
+  nickname: string
+  email: string
+  password: string
+  password_confirm: string
+  agreements: Agreements
+}
+
+export interface SignupResponse {
+  user_id: number
+  nickname: string
+  email: string
+  onboarding_required: boolean
+}
+
+export interface EmailAvailability {
+  email: string
+  available: boolean
+}
+
 /** 이메일 로그인 (POST /api/v1/auth/login) */
 export function login(body: LoginRequest) {
   return apiFetch<LoginResponse>('/api/v1/auth/login', {
     method: 'POST',
     body: JSON.stringify(body),
   })
+}
+
+/** 이메일 회원가입 (POST /api/v1/auth/signup) */
+export function signup(body: SignupRequest) {
+  return apiFetch<SignupResponse>('/api/v1/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+/** 이메일 중복 확인 (GET /api/v1/auth/email-availability) */
+export function checkEmailAvailability(email: string) {
+  const query = new URLSearchParams({ email })
+  return apiFetch<EmailAvailability>(`/api/v1/auth/email-availability?${query}`)
 }
 
 /** 카카오 로그인 시작 주소: 백엔드가 카카오 인증 페이지로 Redirect 한다 */
