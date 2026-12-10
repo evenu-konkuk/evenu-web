@@ -17,8 +17,8 @@ export default function HomePage() {
             기본 출발지
           </Link>
           <Link
-            to="/mypage"
-            aria-label="마이페이지"
+            to="/login"
+            aria-label="로그인"
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground-800 transition-colors hover:bg-background-100"
           >
             <i className="ri-user-3-line text-lg" />
