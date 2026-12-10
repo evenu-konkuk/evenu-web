@@ -13,10 +13,11 @@ import {
 } from '@/api/meetings'
 import { confirmMeeting, getRecommendations, type RecommendationResult } from '@/api/recommendations'
 import Button from '@/components/Button'
+import ConfirmDialog from '@/components/ConfirmDialog'
 import PageHeader from '@/components/PageHeader'
 import { findMe } from '@/features/room/findMe'
 import { formatMeetingTime } from '@/features/room/formatMeetingAt'
-import { getMeetingSession } from '@/features/room/meetingSession'
+import { getMeetingSession, saveMeetingSession } from '@/features/room/meetingSession'
 import NearbyTab from '../components/NearbyTab'
 import RecommendationCarousel from '../components/RecommendationCarousel'
 import ResultMap from '../components/ResultMap'
@@ -62,6 +63,7 @@ export default function ResultPage() {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [toast, setToast] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const loadResult = useCallback(
     () =>
@@ -156,15 +158,16 @@ export default function ResultPage() {
 
   const handleConfirm = async () => {
     if (!selected) return
-    if (!window.confirm(`${selected.place_name}${directionParticle(selected.place_name)} 확정할까요? 확정하면 출발지 수정과 재계산이 잠겨요.`)) return
     setBusy(true)
     try {
       const confirmed = await confirmMeeting(meetingId, selected.candidate_id)
+      if (confirmed.share_url) saveMeetingSession(meetingId, { shareUrl: confirmed.share_url })
       navigate(`/meetings/${meetingId}/confirmed`, {
         replace: true,
         state: { shareUrl: confirmed.share_url, placeName: confirmed.confirmed_candidate.place_name },
       })
     } catch (error) {
+      setConfirmOpen(false)
       setToast(error instanceof ApiError && error.message ? error.message : '확정하지 못했어요.')
     } finally {
       setBusy(false)
@@ -314,7 +317,7 @@ export default function ResultPage() {
       <div className="sticky bottom-0 z-20 mt-auto border-t border-background-200 bg-background-50 px-5 pb-5 pt-3">
         {isHost ? (
           <>
-            <Button size="lg" disabled={busy || needsRecalculation || !selected} onClick={handleConfirm}>
+            <Button size="lg" disabled={busy || needsRecalculation || !selected} onClick={() => setConfirmOpen(true)}>
               {selected ? `${selected.place_name}${directionParticle(selected.place_name)} 확정하고 공유하기` : '확정하고 공유하기'}
             </Button>
             <p className="mt-2 text-center text-[11.5px] text-foreground-400">
@@ -330,6 +333,20 @@ export default function ResultPage() {
           </>
         )}
       </div>
+
+      {confirmOpen && selected && (
+        <ConfirmDialog
+          title={`${selected.place_name}${directionParticle(selected.place_name)} 확정할까요?`}
+          confirmLabel={busy ? '확정하는 중…' : '확정하기'}
+          busy={busy}
+          onConfirm={handleConfirm}
+          onCancel={() => setConfirmOpen(false)}
+        >
+          확정하면 출발지 수정과 재계산이 잠겨요.
+          <br />
+          확정 후에도 방장은 약속 시각 전까지 취소할 수 있어요.
+        </ConfirmDialog>
+      )}
     </div>
   )
 }

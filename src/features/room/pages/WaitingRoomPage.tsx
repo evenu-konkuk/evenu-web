@@ -16,6 +16,7 @@ import {
 } from '@/api/meetings'
 import type { Place } from '@/api/places'
 import Button from '@/components/Button'
+import ConfirmDialog from '@/components/ConfirmDialog'
 import PageHeader from '@/components/PageHeader'
 import InviteBox from '../components/InviteBox'
 import MeetingSummaryCard from '../components/MeetingSummaryCard'
@@ -47,6 +48,10 @@ export default function WaitingRoomPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [savingOrigin, setSavingOrigin] = useState(false)
   const [starting, setStarting] = useState(false)
+  // 확인 모달: 내보낼 참여자 / 미입력자 제외 계산 확인
+  const [removeTarget, setRemoveTarget] = useState<ParticipantView | null>(null)
+  const [removing, setRemoving] = useState(false)
+  const [excludeConfirmOpen, setExcludeConfirmOpen] = useState(false)
 
   const refresh = useCallback(
     () =>
@@ -92,10 +97,11 @@ export default function WaitingRoomPage() {
     return () => source.close()
   }, [meetingId, navigate, refresh])
 
-  // 방장이 계산을 시작하면 참여자도 계산 중 화면으로 이동
+  // 방장이 계산을 시작하면 참여자도 계산 중 화면으로, 확정된 약속이면 확정 화면으로 이동
   const meetingStatus = meeting?.status
   useEffect(() => {
     if (meetingStatus === 'CALCULATING') navigate(`/meetings/${meetingId}/calculating`, { replace: true })
+    if (meetingStatus === 'CONFIRMED') navigate(`/meetings/${meetingId}/confirmed`, { replace: true })
   }, [meetingStatus, meetingId, navigate])
 
   // 안내 문구는 잠깐 보여주고 사라짐
@@ -108,14 +114,18 @@ export default function WaitingRoomPage() {
   const me = findMe(meeting?.participants, myNickname, session.participantId)
   const isHost = me?.is_host ?? false
 
-  const handleRemove = async (participant: ParticipantView) => {
-    if (!window.confirm(`${participant.nickname}님을 내보낼까요? 입력한 출발지도 함께 지워져요.`)) return
+  const handleRemove = async () => {
+    if (!removeTarget) return
+    setRemoving(true)
     try {
-      await removeParticipant(meetingId, participant.participant_id)
-      setToast(`${participant.nickname}님을 내보냈어요.`)
+      await removeParticipant(meetingId, removeTarget.participant_id)
+      setToast(`${removeTarget.nickname}님을 내보냈어요.`)
       refresh()
     } catch {
       setToast('내보내지 못했어요. 잠시 후 다시 시도해 주세요.')
+    } finally {
+      setRemoving(false)
+      setRemoveTarget(null)
     }
   }
 
@@ -142,19 +152,26 @@ export default function WaitingRoomPage() {
     }
   }
 
-  const handleStart = async () => {
+  const startCalculating = async () => {
     if (!meeting) return
     const incomplete = meeting.participant_count - meeting.origin_completed_count
-    if (incomplete > 0 && !window.confirm(`출발지를 입력하지 않은 ${incomplete}명은 빼고 계산할까요?`)) return
     setStarting(true)
     try {
       const started = await startCalculation(meetingId, incomplete > 0)
       navigate(`/meetings/${meetingId}/calculating`, { state: { calculationId: started.calculation_id } })
     } catch (error) {
+      setExcludeConfirmOpen(false)
       setToast(error instanceof ApiError && error.message ? error.message : '계산을 시작하지 못했어요.')
     } finally {
       setStarting(false)
     }
+  }
+
+  // 출발지를 안 넣은 사람이 있으면 먼저 확인 모달
+  const handleStart = () => {
+    if (!meeting) return
+    if (meeting.participant_count > meeting.origin_completed_count) setExcludeConfirmOpen(true)
+    else void startCalculating()
   }
 
   if (!meeting) {
@@ -207,7 +224,7 @@ export default function WaitingRoomPage() {
           meeting={meeting}
           myParticipantId={me?.participant_id}
           myOriginName={myOrigin?.place_name}
-          onRemove={isHost ? handleRemove : undefined}
+          onRemove={isHost ? setRemoveTarget : undefined}
         />
 
         {inviteUrl && <InviteBox inviteUrl={inviteUrl} meetingName={meeting.name} onMessage={setToast} />}
@@ -256,6 +273,33 @@ export default function WaitingRoomPage() {
           </>
         )}
       </div>
+
+      {removeTarget && (
+        <ConfirmDialog
+          title={`${removeTarget.nickname}님을 내보낼까요?`}
+          confirmLabel={removing ? '내보내는 중…' : '내보내기'}
+          destructive
+          busy={removing}
+          onConfirm={handleRemove}
+          onCancel={() => setRemoveTarget(null)}
+        >
+          입력한 출발지도 함께 지워져요.
+        </ConfirmDialog>
+      )}
+
+      {excludeConfirmOpen && (
+        <ConfirmDialog
+          title={`${incomplete}명은 빼고 계산할까요?`}
+          confirmLabel={starting ? '시작하는 중…' : '빼고 계산하기'}
+          busy={starting}
+          onConfirm={startCalculating}
+          onCancel={() => setExcludeConfirmOpen(false)}
+        >
+          아직 출발지를 입력하지 않은 사람은 이번 계산에서 빠져요.
+          <br />
+          나중에 입력하면 다시 계산할 수 있어요.
+        </ConfirmDialog>
+      )}
 
       {sheetOpen && (
         <OriginSheet

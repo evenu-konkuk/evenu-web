@@ -7,6 +7,7 @@ import {
   type OriginLabel,
 } from '@/api/origins'
 import type { Place } from '@/api/places'
+import ConfirmDialog from '@/components/ConfirmDialog'
 import AddOriginSheet from './AddOriginSheet'
 import SectionTitle from './SectionTitle'
 
@@ -27,6 +28,8 @@ interface OriginSectionProps {
 export default function OriginSection({ origins, onChanged }: OriginSectionProps) {
   const [adding, setAdding] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<MemberOrigin | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const handleAddClick = () => {
     if (origins.length >= MAX_ORIGINS) {
@@ -67,13 +70,17 @@ export default function OriginSection({ origins, onChanged }: OriginSectionProps
     }
   }
 
-  const handleDelete = async (origin: MemberOrigin) => {
-    if (!window.confirm(`${origin.place_name}을(를) 삭제할까요?`)) return
+  const handleDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      await deleteMyOrigin(origin.origin_id)
+      await deleteMyOrigin(deleteTarget.origin_id)
       onChanged('출발지를 삭제했어요.')
     } catch {
       onChanged('출발지를 삭제하지 못했어요.')
+    } finally {
+      setDeleting(false)
+      setDeleteTarget(null)
     }
   }
 
@@ -123,7 +130,7 @@ export default function OriginSection({ origins, onChanged }: OriginSectionProps
             <button
               type="button"
               aria-label={`${origin.place_name} 삭제`}
-              onClick={() => handleDelete(origin)}
+              onClick={() => setDeleteTarget(origin)}
               className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground-300 hover:bg-background-100 hover:text-foreground-600"
             >
               <i className="ri-delete-bin-line text-[15px]" />
@@ -136,6 +143,25 @@ export default function OriginSection({ origins, onChanged }: OriginSectionProps
           </li>
         )}
       </ul>
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title="출발지를 삭제할까요?"
+          confirmLabel={deleting ? '삭제하는 중…' : '삭제하기'}
+          destructive
+          busy={deleting}
+          onConfirm={handleDelete}
+          onCancel={() => setDeleteTarget(null)}
+        >
+          {deleteTarget.place_name}
+          {deleteTarget.is_default && (
+            <>
+              <br />
+              기본 출발지를 지우면 다른 출발지가 자동으로 기본이 되지 않아요.
+            </>
+          )}
+        </ConfirmDialog>
+      )}
 
       {adding && <AddOriginSheet saving={saving} onClose={() => setAdding(false)} onSave={handleSave} />}
     </section>
