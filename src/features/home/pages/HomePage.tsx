@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { getCurrentUser } from '@/api/auth'
 import homeImage from '@/assets/home-image.jpg'
 import Logo from '@/components/Logo'
 import HowItWorksSection from '../components/HowItWorksSection'
@@ -7,6 +8,18 @@ import JoinByLinkSheet from '../components/JoinByLinkSheet'
 
 export default function HomePage() {
   const [joinSheetOpen, setJoinSheetOpen] = useState(false)
+  // 로그인 상태면 사람 아이콘이 마이페이지로, 아니면 로그인으로 이동
+  const [loggedIn, setLoggedIn] = useState(false)
+
+  useEffect(() => {
+    let ignore = false
+    getCurrentUser()
+      .then((res) => !ignore && setLoggedIn(res.authenticated))
+      .catch(() => {})
+    return () => {
+      ignore = true
+    }
+  }, [])
 
   return (
     <div className="flex flex-1 flex-col">
@@ -21,8 +34,8 @@ export default function HomePage() {
             기본 출발지
           </Link>
           <Link
-            to="/login"
-            aria-label="로그인"
+            to={loggedIn ? '/mypage' : '/login'}
+            aria-label={loggedIn ? '마이페이지' : '로그인'}
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground-800 transition-colors hover:bg-background-100"
           >
             <i className="ri-user-3-line text-lg" />
