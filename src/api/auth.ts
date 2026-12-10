@@ -40,6 +40,23 @@ export interface EmailAvailability {
   available: boolean
 }
 
+export interface CurrentUser {
+  user_id: number
+  nickname: string
+  email: string
+  login_type: LoginType
+}
+
+export interface CurrentUserResponse {
+  authenticated: boolean
+  user: CurrentUser | null
+}
+
+/** 현재 로그인 사용자 조회 (GET /api/v1/auth/me) — 비로그인이면 authenticated: false */
+export function getCurrentUser() {
+  return apiFetch<CurrentUserResponse>('/api/v1/auth/me')
+}
+
 /** 이메일 로그인 (POST /api/v1/auth/login) */
 export function login(body: LoginRequest) {
   return apiFetch<LoginResponse>('/api/v1/auth/login', {

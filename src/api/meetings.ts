@@ -1,4 +1,4 @@
-import { apiFetch } from './client'
+import { apiFetch, BASE_URL } from './client'
 
 export type Purpose = 'MEAL' | 'CAFE' | 'DRINK' | 'STUDY' | 'ACTIVITY' | 'ANY'
 
@@ -46,10 +46,92 @@ export function createMeeting(body: CreateMeetingRequest) {
   })
 }
 
+export type MeetingStatus = 'WAITING' | 'CALCULATING' | 'RESULT' | 'CONFIRMED' | 'PAST' | 'EXPIRED'
+
+export interface ParticipantView {
+  participant_id: number
+  /** A, B, C … */
+  label: string
+  nickname: string
+  is_host: boolean
+  /** COMPLETED | PENDING */
+  origin_status: string
+}
+
+export interface MeetingDetail {
+  meeting_id: number
+  name: string
+  meeting_at: string
+  purposes: Purpose[]
+  capacity: number
+  status: MeetingStatus
+  host_participant_id: number
+  participant_count: number
+  origin_completed_count: number
+  needs_recalculation: boolean
+  participants: ParticipantView[]
+}
+
+export interface OriginUpdated {
+  participant_id: number
+  origin_status: string
+  needs_recalculation: boolean
+}
+
+export interface CalculationStarted {
+  calculation_id: string
+  meeting_id: number
+  status: string
+  stage: string
+}
+
+/** 약속방 상세 조회 (GET /api/v1/meetings/{meetingId}) — 참여자만 가능 */
+export function getMeeting(meetingId: number) {
+  return apiFetch<MeetingDetail>(`/api/v1/meetings/${meetingId}`)
+}
+
+/** 본인 출발지 조회 (GET /api/v1/meetings/{meetingId}/participants/me/origin) — 없으면 404 */
+export function getMyMeetingOrigin(meetingId: number) {
+  return apiFetch<OriginLocation>(`/api/v1/meetings/${meetingId}/participants/me/origin`)
+}
+
 /** 약속방 내 본인 출발지 저장 (PUT /api/v1/meetings/{meetingId}/participants/me/origin) */
 export function saveMyMeetingOrigin(meetingId: number, body: OriginLocation) {
-  return apiFetch<unknown>(`/api/v1/meetings/${meetingId}/participants/me/origin`, {
+  return apiFetch<OriginUpdated>(`/api/v1/meetings/${meetingId}/participants/me/origin`, {
     method: 'PUT',
     body: JSON.stringify(body),
   })
 }
+
+/** 참여자 내보내기 (DELETE /api/v1/meetings/{meetingId}/participants/{participantId}) — 방장만 */
+export function removeParticipant(meetingId: number, participantId: number) {
+  return apiFetch<void>(`/api/v1/meetings/${meetingId}/participants/${participantId}`, { method: 'DELETE' })
+}
+
+/** 추천 계산 시작 (POST /api/v1/meetings/{meetingId}/calculations) — 방장만 */
+export function startCalculation(meetingId: number, excludeIncompleteParticipants: boolean) {
+  return apiFetch<CalculationStarted>(`/api/v1/meetings/${meetingId}/calculations`, {
+    method: 'POST',
+    body: JSON.stringify({ exclude_incomplete_participants: excludeIncompleteParticipants }),
+  })
+}
+
+/** 참여자 이벤트 스트림 주소 (SSE) */
+export function meetingEventsUrl(meetingId: number) {
+  return `${BASE_URL}/api/v1/meetings/${meetingId}/events`
+}
+
+/** 서버가 보내는 SSE 이벤트 종류 */
+export const MEETING_EVENTS = [
+  'PARTICIPANT_JOINED',
+  'PARTICIPANT_REMOVED',
+  'ORIGIN_UPDATED',
+  'MEETING_UPDATED',
+  'CALCULATION_STARTED',
+  'CALCULATION_PROGRESS',
+  'CALCULATION_COMPLETED',
+  'CALCULATION_FAILED',
+  'MEETING_CONFIRMED',
+  'CONFIRMATION_CANCELLED',
+  'MEETING_DELETED',
+] as const
