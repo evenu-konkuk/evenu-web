@@ -21,6 +21,7 @@ import InviteBox from '../components/InviteBox'
 import MeetingSummaryCard from '../components/MeetingSummaryCard'
 import OriginSheet from '../components/OriginSheet'
 import ParticipantList from '../components/ParticipantList'
+import { findMe } from '../findMe'
 import { getMeetingSession, saveMeetingSession } from '../meetingSession'
 
 const MIN_ORIGINS_TO_CALCULATE = 2
@@ -104,11 +105,7 @@ export default function WaitingRoomPage() {
     return () => window.clearTimeout(timer)
   }, [toast])
 
-  // "나" 찾기: 한 약속방 안에서 닉네임은 중복될 수 없으니 로그인한 회원은 닉네임으로 찾고,
-  // 비회원(로그인 정보 없음)은 참여할 때 저장해 둔 participant_id 로 찾음
-  const me =
-    meeting?.participants.find((p) => myNickname !== null && p.nickname === myNickname) ??
-    meeting?.participants.find((p) => p.participant_id === session.participantId)
+  const me = findMe(meeting?.participants, myNickname, session.participantId)
   const isHost = me?.is_host ?? false
 
   const handleRemove = async (participant: ParticipantView) => {
@@ -172,12 +169,28 @@ export default function WaitingRoomPage() {
   }
 
   const completed = meeting.origin_completed_count
+  // 한 번 계산해서 결과가 있으면 "다시 찾기"
+  const calculatedBefore = meeting.status === 'RESULT'
   const incomplete = meeting.participant_count - completed
   const inviteUrl = session.inviteCode ? `${window.location.origin}/r/${session.inviteCode}` : ''
 
   return (
     <div className="flex flex-1 flex-col">
-      <PageHeader title="약속방" backTo="/home" />
+      <PageHeader
+        title="약속방"
+        backTo="/home"
+        right={
+          meeting.status === 'RESULT' && (
+            <button
+              type="button"
+              onClick={() => navigate(`/meetings/${meetingId}/result`)}
+              className="cursor-pointer whitespace-nowrap rounded-full bg-primary-500 px-3 py-1.5 text-[12px] font-semibold text-background-50 hover:bg-primary-600"
+            >
+              추천 결과 보기
+            </button>
+          )
+        }
+      />
       {toast && (
         <div
           role="status"
@@ -215,7 +228,7 @@ export default function WaitingRoomPage() {
         )}
       </main>
 
-      <div className="sticky bottom-0 z-20 mt-auto border-t border-background-200 bg-background-50/95 px-5 pb-5 pt-3 backdrop-blur">
+      <div className="sticky bottom-0 z-20 mt-auto border-t border-background-200 bg-background-50 px-5 pb-5 pt-3">
         {isHost ? (
           <>
             <Button
@@ -224,12 +237,14 @@ export default function WaitingRoomPage() {
               onClick={handleStart}
             >
               <i className="ri-route-line" />
-              {starting ? '계산을 시작하는 중…' : '중간지점 찾기'}
+              {starting ? '계산을 시작하는 중…' : calculatedBefore ? '중간지점 다시 찾기' : '중간지점 찾기'}
             </Button>
             <p className="mt-2 text-center text-[11.5px] text-foreground-400">
               {completed < MIN_ORIGINS_TO_CALCULATE
                 ? `출발지를 입력한 사람이 ${MIN_ORIGINS_TO_CALCULATE}명 이상이어야 계산할 수 있어요.`
-                : '계산에는 10초 안팎이 걸려요.'}
+                : calculatedBefore
+                  ? '지금 참여자와 출발지 기준으로 새로 계산해요.'
+                  : '계산에는 10초 안팎이 걸려요.'}
             </p>
           </>
         ) : (
