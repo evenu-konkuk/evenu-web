@@ -3,6 +3,7 @@ import MobileLayout from '@/components/MobileLayout'
 import LoginPage from '@/features/auth/pages/LoginPage'
 import SignupPage from '@/features/auth/pages/SignupPage'
 import HomePage from '@/features/home/pages/HomePage'
+import MyPage from '@/features/mypage/pages/MyPage'
 import CreateMeetingPage from '@/features/meeting/pages/CreateMeetingPage'
 import InvitePage from '@/features/invite/pages/InvitePage'
 import OnboardingPage from '@/features/onboarding/pages/OnboardingPage'
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
       { path: '/meetings/new', element: <CreateMeetingPage /> },
       { path: '/meetings/:meetingId', element: <WaitingRoomPage /> },
       { path: '/r/:inviteCode', element: <InvitePage /> },
+      { path: '/mypage', element: <MyPage /> },
     ],
   },
 ])
