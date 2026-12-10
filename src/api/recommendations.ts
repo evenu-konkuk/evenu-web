@@ -128,6 +128,13 @@ export interface Confirmed {
   share_url?: string
 }
 
+/** 장소 확정 취소 (DELETE /api/v1/meetings/{meetingId}/confirmation) — 방장만, 약속 시각 전까지. 상태는 RESULT 로 돌아감 */
+export function cancelConfirmation(meetingId: number) {
+  return apiFetch<{ meeting_id: number; status: string }>(`/api/v1/meetings/${meetingId}/confirmation`, {
+    method: 'DELETE',
+  })
+}
+
 /** 추천 장소 확정 (POST /api/v1/meetings/{meetingId}/confirmation) — 방장만 */
 export function confirmMeeting(meetingId: number, candidateId: string) {
   return apiFetch<Confirmed>(`/api/v1/meetings/${meetingId}/confirmation`, {

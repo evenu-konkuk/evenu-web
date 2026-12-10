@@ -70,6 +70,8 @@ export interface MeetingDetail {
   origin_completed_count: number
   needs_recalculation: boolean
   participants: ParticipantView[]
+  /** 확정된 약속에만 있음 */
+  confirmed_candidate?: { candidate_id: string; place_name: string; rank: number } | null
 }
 
 export interface OriginUpdated {
