@@ -1,1 +1,114 @@
 @import 'tailwindcss';
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import 'remixicon/fonts/remixicon.css';
+
+@theme {
+  --font-sans: 'Pretendard Variable', Pretendard, sans-serif;
+  --font-heading: 'Pretendard Variable', Pretendard, sans-serif;
+  --font-label: 'Pretendard Variable', Pretendard, sans-serif;
+
+  /* 배경 (크림) */
+  --color-background-50: oklch(0.988 0.006 85);
+  --color-background-100: oklch(0.968 0.01 80);
+  --color-background-200: oklch(0.935 0.014 75);
+  --color-background-300: oklch(0.89 0.018 72);
+  --color-background-400: oklch(0.8 0.02 70);
+  --color-background-500: oklch(0.7 0.02 68);
+  --color-background-600: oklch(0.58 0.02 65);
+  --color-background-700: oklch(0.46 0.018 62);
+  --color-background-800: oklch(0.36 0.015 60);
+  --color-background-900: oklch(0.27 0.012 58);
+  --color-background-950: oklch(0.2 0.01 55);
+
+  /* 주 색상 (코랄) */
+  --color-primary-50: oklch(0.97 0.02 40);
+  --color-primary-100: oklch(0.94 0.04 38);
+  --color-primary-200: oklch(0.89 0.07 38);
+  --color-primary-300: oklch(0.84 0.09 37);
+  --color-primary-400: oklch(0.8 0.105 37);
+  --color-primary-500: oklch(0.76 0.115 37);
+  --color-primary-600: oklch(0.68 0.13 36);
+  --color-primary-700: oklch(0.58 0.13 35);
+  --color-primary-800: oklch(0.48 0.11 34);
+  --color-primary-900: oklch(0.38 0.09 33);
+  --color-primary-950: oklch(0.28 0.07 32);
+
+  /* 포인트 색상 (세이지 그린) */
+  --color-accent-50: oklch(0.97 0.012 140);
+  --color-accent-100: oklch(0.93 0.022 140);
+  --color-accent-200: oklch(0.84 0.04 140);
+  --color-accent-300: oklch(0.78 0.05 140);
+  --color-accent-400: oklch(0.7 0.06 140);
+  --color-accent-500: oklch(0.62 0.07 140);
+  --color-accent-600: oklch(0.53 0.07 142);
+  --color-accent-700: oklch(0.45 0.065 143);
+  --color-accent-800: oklch(0.38 0.055 145);
+  --color-accent-900: oklch(0.31 0.045 146);
+  --color-accent-950: oklch(0.23 0.035 148);
+
+  /* 보조 색상 (살구) */
+  --color-secondary-50: oklch(0.985 0.01 55);
+  --color-secondary-100: oklch(0.955 0.022 55);
+  --color-secondary-200: oklch(0.915 0.04 52);
+  --color-secondary-300: oklch(0.86 0.06 50);
+  --color-secondary-400: oklch(0.79 0.075 48);
+  --color-secondary-500: oklch(0.71 0.085 46);
+  --color-secondary-600: oklch(0.61 0.085 44);
+  --color-secondary-700: oklch(0.51 0.075 42);
+  --color-secondary-800: oklch(0.42 0.06 40);
+  --color-secondary-900: oklch(0.34 0.05 38);
+  --color-secondary-950: oklch(0.25 0.035 36);
+
+  /* 글자 */
+  --color-foreground-50: oklch(0.97 0.004 60);
+  --color-foreground-100: oklch(0.93 0.006 60);
+  --color-foreground-200: oklch(0.86 0.008 60);
+  --color-foreground-300: oklch(0.77 0.01 60);
+  --color-foreground-400: oklch(0.66 0.012 60);
+  --color-foreground-500: oklch(0.56 0.012 58);
+  --color-foreground-600: oklch(0.47 0.012 56);
+  --color-foreground-700: oklch(0.39 0.012 54);
+  --color-foreground-800: oklch(0.31 0.01 52);
+  --color-foreground-900: oklch(0.24 0.008 50);
+  --color-foreground-950: oklch(0.18 0.006 50);
+
+  --animate-soft-pulse: soft-pulse 2.4s ease-in-out infinite;
+  --animate-fade-up: fade-up 0.5s ease-out both;
+  --animate-progress: progress-fill 2.6s ease-out forwards;
+
+  @keyframes soft-pulse {
+    0%,
+    100% {
+      opacity: 0.9;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(1.06);
+    }
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes progress-fill {
+    from {
+      width: 4%;
+    }
+    to {
+      width: 100%;
+    }
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
