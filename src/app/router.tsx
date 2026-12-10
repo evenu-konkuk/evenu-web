@@ -8,6 +8,7 @@ import CreateMeetingPage from '@/features/meeting/pages/CreateMeetingPage'
 import MyPage from '@/features/mypage/pages/MyPage'
 import InvitePage from '@/features/invite/pages/InvitePage'
 import OnboardingPage from '@/features/onboarding/pages/OnboardingPage'
+import ResultPage from '@/features/result/pages/ResultPage'
 import WaitingRoomPage from '@/features/room/pages/WaitingRoomPage'
 import SplashPage from '@/features/splash/pages/SplashPage'
 
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       { path: '/meetings/new', element: <CreateMeetingPage /> },
       { path: '/meetings/:meetingId', element: <WaitingRoomPage /> },
       { path: '/meetings/:meetingId/calculating', element: <CalculatingPage /> },
+      { path: '/meetings/:meetingId/result', element: <ResultPage /> },
       { path: '/r/:inviteCode', element: <InvitePage /> },
       { path: '/mypage', element: <MyPage /> },
     ],
