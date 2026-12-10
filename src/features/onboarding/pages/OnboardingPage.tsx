@@ -1,20 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError } from '@/api/client'
 import { createMyOrigin, type OriginLabel } from '@/api/origins'
-import { searchPlaces, type Place } from '@/api/places'
+import type { Place } from '@/api/places'
 import Button from '@/components/Button'
 import PageHeader from '@/components/PageHeader'
+import PlaceSearchField from '@/components/PlaceSearchField'
 import OriginLabelChips from '../components/OriginLabelChips'
-import PlaceSearchList from '../components/PlaceSearchList'
-
-const SEARCH_DELAY_MS = 300
-
-interface SearchResult {
-  keyword: string
-  places: Place[]
-  error: boolean
-}
 
 /** 받침 유무에 따라 '으로' / '로' 를 붙임 (ㄹ 받침은 '로') */
 function withRo(word: string) {
@@ -27,40 +19,9 @@ function withRo(word: string) {
 export default function OnboardingPage() {
   const navigate = useNavigate()
   const [label, setLabel] = useState<OriginLabel>('HOME')
-  const [query, setQuery] = useState('')
-  const [result, setResult] = useState<SearchResult | null>(null)
   const [selected, setSelected] = useState<Place | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
-
-  const keyword = query.trim()
-  // 현재 검색어에 대한 결과가 아직 없으면 검색 중
-  const isCurrent = result?.keyword === keyword
-  const loading = keyword !== '' && !isCurrent
-  const places = keyword && isCurrent ? result.places : []
-  const searchError = keyword !== '' && isCurrent && result.error
-
-  // 입력이 멈추면 검색 (이전 요청은 취소)
-  useEffect(() => {
-    if (!keyword) return
-
-    const controller = new AbortController()
-    const timer = window.setTimeout(async () => {
-      try {
-        const res = await searchPlaces(keyword, { signal: controller.signal })
-        setResult({ keyword, places: res.places, error: false })
-      } catch (error) {
-        if (controller.signal.aborted) return
-        console.error(error)
-        setResult({ keyword, places: [], error: true })
-      }
-    }, SEARCH_DELAY_MS)
-
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [keyword])
 
   const handleStart = async () => {
     if (!selected) return
@@ -107,29 +68,14 @@ export default function OnboardingPage() {
 
         <OriginLabelChips value={label} onChange={setLabel} />
 
-        <label htmlFor="origin-search" className="mt-6 block text-[12px] font-semibold text-foreground-700">
-          역 · 장소 검색
-        </label>
-        <div className="relative mt-1.5">
-          <i className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-foreground-400" />
-          <input
+        <div className="mt-6">
+          <PlaceSearchField
             id="origin-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="역 이름이나 장소를 검색해 주세요"
-            className="h-11 w-full box-border rounded-md border border-background-300 bg-background-50 pl-9 pr-3 text-sm text-foreground-900 outline-none placeholder:text-foreground-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-200"
+            label="역 · 장소 검색"
+            selectedId={selected?.place_id}
+            onSelect={setSelected}
           />
         </div>
-
-        <PlaceSearchList
-          query={query}
-          places={places}
-          loading={loading}
-          error={searchError}
-          selectedId={selected?.place_id}
-          onSelect={setSelected}
-        />
 
         <div className="mt-5 rounded-xl bg-secondary-50 px-4 py-3 text-[11.5px] leading-relaxed text-secondary-900">
           출발지는 약속방마다 한 번 더 확인해요. 집·회사처럼 두 곳을 저장해 두면 더 빨라요.
