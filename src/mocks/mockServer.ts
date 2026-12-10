@@ -421,6 +421,13 @@ async function handle(method: string, path: string, query: URLSearchParams, body
       return json({ candidate_id: m[1], category, total_count: list.length, places: list })
     }
 
+    if (rest === '/confirmation' && method === 'DELETE') {
+      meeting.status = 'RESULT'
+      meeting.confirmed = null
+      emit(meeting.meeting_id, 'CONFIRMATION_CANCELLED')
+      return json({ meeting_id: meeting.meeting_id, status: 'RESULT' })
+    }
+
     if (rest === '/confirmation' && method === 'POST') {
       const candidate = recommendationsOf(meeting).find((r) => r.candidate_id === body.candidate_id)!
       meeting.status = 'CONFIRMED'
