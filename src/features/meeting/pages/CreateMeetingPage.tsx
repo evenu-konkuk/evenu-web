@@ -4,6 +4,7 @@ import { ApiError } from '@/api/client'
 import { createMeeting, saveMyMeetingOrigin, type OriginLocation, type Purpose } from '@/api/meetings'
 import { getMyOrigins } from '@/api/origins'
 import Button from '@/components/Button'
+import { saveMeetingSession } from '@/features/room/meetingSession'
 import PageHeader from '@/components/PageHeader'
 import CapacityStepper from '../components/CapacityStepper'
 import OriginPicker from '../components/OriginPicker'
@@ -87,6 +88,7 @@ export default function CreateMeetingPage() {
         meeting_at: toMeetingAt(date, time),
         purposes,
       })
+      saveMeetingSession(meeting.meeting_id, { inviteCode: meeting.invite_code })
       try {
         await saveMyMeetingOrigin(meeting.meeting_id, origin)
       } catch (error) {
