@@ -5,6 +5,7 @@ import SignupPage from '@/features/auth/pages/SignupPage'
 import HomePage from '@/features/home/pages/HomePage'
 import CreateMeetingPage from '@/features/meeting/pages/CreateMeetingPage'
 import OnboardingPage from '@/features/onboarding/pages/OnboardingPage'
+import WaitingRoomPage from '@/features/room/pages/WaitingRoomPage'
 import SplashPage from '@/features/splash/pages/SplashPage'
 
 export const router = createBrowserRouter([
@@ -17,6 +18,7 @@ export const router = createBrowserRouter([
       { path: '/signup', element: <SignupPage /> },
       { path: '/onboarding', element: <OnboardingPage /> },
       { path: '/meetings/new', element: <CreateMeetingPage /> },
+      { path: '/meetings/:meetingId', element: <WaitingRoomPage /> },
     ],
   },
 ])

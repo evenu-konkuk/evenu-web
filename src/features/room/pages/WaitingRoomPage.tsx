@@ -1,0 +1,249 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { getCurrentUser } from '@/api/auth'
+import { ApiError } from '@/api/client'
+import {
+  getMeeting,
+  getMyMeetingOrigin,
+  MEETING_EVENTS,
+  meetingEventsUrl,
+  removeParticipant,
+  saveMyMeetingOrigin,
+  startCalculation,
+  type MeetingDetail,
+  type OriginLocation,
+  type ParticipantView,
+} from '@/api/meetings'
+import type { Place } from '@/api/places'
+import Button from '@/components/Button'
+import PageHeader from '@/components/PageHeader'
+import InviteBox from '../components/InviteBox'
+import MeetingSummaryCard from '../components/MeetingSummaryCard'
+import OriginSheet from '../components/OriginSheet'
+import ParticipantList from '../components/ParticipantList'
+import { getMeetingSession, saveMeetingSession } from '../meetingSession'
+
+const MIN_ORIGINS_TO_CALCULATE = 2
+
+function loadErrorMessage(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.status === 403) return '이 약속방의 참여자만 볼 수 있어요.'
+    if (error.status === 404) return '없거나 삭제된 약속방이에요.'
+    if (error.status === 410) return '기간이 지나 만료된 약속방이에요.'
+  }
+  return '약속방을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+}
+
+export default function WaitingRoomPage() {
+  const navigate = useNavigate()
+  const meetingId = Number(useParams().meetingId)
+  const [session, setSession] = useState(() => getMeetingSession(meetingId))
+  const [meeting, setMeeting] = useState<MeetingDetail | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [myOrigin, setMyOrigin] = useState<OriginLocation | null>(null)
+  const [myNickname, setMyNickname] = useState<string | null>(null)
+  const [toast, setToast] = useState('')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [savingOrigin, setSavingOrigin] = useState(false)
+  const [starting, setStarting] = useState(false)
+
+  const refresh = useCallback(
+    () =>
+      getMeeting(meetingId)
+        .then((detail) => {
+          setMeeting(detail)
+          setLoadError('')
+        })
+        .catch((error) => {
+          if (error instanceof ApiError && error.status === 401) {
+            navigate('/login', { replace: true })
+            return
+          }
+          setLoadError(loadErrorMessage(error))
+        }),
+    [meetingId, navigate],
+  )
+
+  // 처음 들어왔을 때: 약속방 정보 + 내 출발지 + 로그인한 내 닉네임
+  useEffect(() => {
+    void refresh()
+    getMyMeetingOrigin(meetingId)
+      .then(setMyOrigin)
+      .catch(() => setMyOrigin(null)) // 404: 아직 입력 안 함
+    getCurrentUser()
+      .then((res) => setMyNickname(res.user?.nickname ?? null))
+      .catch(() => setMyNickname(null))
+  }, [meetingId, refresh])
+
+  // 실시간 이벤트: 참여/출발지 입력/계산 시작 등이 오면 다시 조회
+  useEffect(() => {
+    const source = new EventSource(meetingEventsUrl(meetingId), { withCredentials: true })
+    const onEvent = (event: MessageEvent) => {
+      if (event.type === 'MEETING_DELETED') {
+        navigate('/home', { replace: true })
+        return
+      }
+      refresh()
+    }
+    MEETING_EVENTS.forEach((type) => source.addEventListener(type, onEvent))
+    // 재연결되면 놓친 변경이 있을 수 있어 다시 조회
+    source.addEventListener('open', () => refresh())
+    return () => source.close()
+  }, [meetingId, navigate, refresh])
+
+  // 안내 문구는 잠깐 보여주고 사라짐
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(''), 2500)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  // "나" 찾기: 한 약속방 안에서 닉네임은 중복될 수 없으니 로그인한 회원은 닉네임으로 찾고,
+  // 비회원(로그인 정보 없음)은 참여할 때 저장해 둔 participant_id 로 찾음
+  const me =
+    meeting?.participants.find((p) => myNickname !== null && p.nickname === myNickname) ??
+    meeting?.participants.find((p) => p.participant_id === session.participantId)
+  const isHost = me?.is_host ?? false
+
+  const handleRemove = async (participant: ParticipantView) => {
+    if (!window.confirm(`${participant.nickname}님을 내보낼까요? 입력한 출발지도 함께 지워져요.`)) return
+    try {
+      await removeParticipant(meetingId, participant.participant_id)
+      setToast(`${participant.nickname}님을 내보냈어요.`)
+      refresh()
+    } catch {
+      setToast('내보내지 못했어요. 잠시 후 다시 시도해 주세요.')
+    }
+  }
+
+  const handleSaveOrigin = async (place: Place) => {
+    const origin = {
+      place_name: place.place_name,
+      address: place.road_address || place.address,
+      lat: place.lat,
+      lng: place.lng,
+    }
+    setSavingOrigin(true)
+    try {
+      const saved = await saveMyMeetingOrigin(meetingId, origin)
+      saveMeetingSession(meetingId, { participantId: saved.participant_id })
+      setSession(getMeetingSession(meetingId))
+      setMyOrigin(origin)
+      setSheetOpen(false)
+      setToast('출발지를 저장했어요.')
+      refresh()
+    } catch {
+      setToast('출발지를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
+    } finally {
+      setSavingOrigin(false)
+    }
+  }
+
+  const handleStart = async () => {
+    if (!meeting) return
+    const incomplete = meeting.participant_count - meeting.origin_completed_count
+    if (incomplete > 0 && !window.confirm(`출발지를 입력하지 않은 ${incomplete}명은 빼고 계산할까요?`)) return
+    setStarting(true)
+    try {
+      const started = await startCalculation(meetingId, incomplete > 0)
+      navigate(`/meetings/${meetingId}/calculating`, { state: { calculationId: started.calculation_id } })
+    } catch (error) {
+      setToast(error instanceof ApiError && error.message ? error.message : '계산을 시작하지 못했어요.')
+    } finally {
+      setStarting(false)
+    }
+  }
+
+  if (!meeting) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <PageHeader title="약속방" backTo="/home" />
+        <p className="flex flex-1 items-center justify-center px-5 text-center text-[13px] text-foreground-500">
+          {loadError || '약속방을 불러오는 중이에요…'}
+        </p>
+      </div>
+    )
+  }
+
+  const completed = meeting.origin_completed_count
+  const incomplete = meeting.participant_count - completed
+  const inviteUrl = session.inviteCode ? `${window.location.origin}/r/${session.inviteCode}` : ''
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <PageHeader title="약속방" backTo="/home" />
+      {toast && (
+        <div
+          role="status"
+          className="mx-5 mb-1 rounded-lg bg-foreground-950 px-3.5 py-2.5 text-[11.5px] font-medium text-background-50"
+        >
+          {toast}
+        </div>
+      )}
+
+      <main className="flex-1 px-5 pb-5">
+        <MeetingSummaryCard meeting={meeting} isHost={isHost} />
+
+        <ParticipantList
+          meeting={meeting}
+          myParticipantId={me?.participant_id}
+          myOriginName={myOrigin?.place_name}
+          onRemove={isHost ? handleRemove : undefined}
+        />
+
+        {inviteUrl && <InviteBox inviteUrl={inviteUrl} meetingName={meeting.name} onMessage={setToast} />}
+
+        {isHost && (
+          <div className="mt-3 rounded-xl border border-background-200 px-4 py-3">
+            <p className="flex items-start gap-2 text-[11.5px] leading-relaxed text-foreground-500">
+              <i className="ri-information-line mt-0.5 text-foreground-400" />
+              출발지를 입력한 사람이 {completed}명이에요. {MIN_ORIGINS_TO_CALCULATE}명 이상이면 계산을 시작할 수
+              있어요.
+            </p>
+            {incomplete > 0 && (
+              <p className="mt-1.5 pl-5 text-[11.5px] text-primary-600">
+                {incomplete}명이 아직 출발지를 입력하지 않았어요.
+              </p>
+            )}
+          </div>
+        )}
+      </main>
+
+      <div className="sticky bottom-0 z-20 mt-auto border-t border-background-200 bg-background-50/95 px-5 pb-5 pt-3 backdrop-blur">
+        {isHost ? (
+          <>
+            <Button
+              size="lg"
+              disabled={completed < MIN_ORIGINS_TO_CALCULATE || starting}
+              onClick={handleStart}
+            >
+              <i className="ri-route-line" />
+              {starting ? '계산을 시작하는 중…' : '중간지점 찾기'}
+            </Button>
+            <p className="mt-2 text-center text-[11.5px] text-foreground-400">
+              {completed < MIN_ORIGINS_TO_CALCULATE
+                ? `출발지를 입력한 사람이 ${MIN_ORIGINS_TO_CALCULATE}명 이상이어야 계산할 수 있어요.`
+                : '계산에는 10초 안팎이 걸려요.'}
+            </p>
+          </>
+        ) : (
+          <>
+            <Button size="lg" onClick={() => setSheetOpen(true)}>
+              내 출발지 입력 · 수정
+            </Button>
+            <p className="mt-2 text-center text-[11.5px] text-foreground-400">방장이 장소를 고르는 중이에요.</p>
+          </>
+        )}
+      </div>
+
+      {sheetOpen && (
+        <OriginSheet
+          currentName={myOrigin?.place_name}
+          saving={savingOrigin}
+          onClose={() => setSheetOpen(false)}
+          onSave={handleSaveOrigin}
+        />
+      )}
+    </div>
+  )
+}
