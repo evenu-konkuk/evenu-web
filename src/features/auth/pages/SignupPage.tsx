@@ -63,14 +63,15 @@ export default function SignupPage() {
     setSubmitting(true)
     setErrorMessage('')
     try {
-      const res = await signup({
+      await signup({
         nickname: nickname.trim(),
         email: email.trim(),
         password,
         password_confirm: passwordConfirm,
         agreements,
       })
-      navigate(res.onboarding_required ? '/onboarding' : '/home', { replace: true })
+      // 가입 후에는 로그인 화면으로 이동 (가입한 이메일을 미리 채워줌)
+      navigate('/login', { replace: true, state: { signedUpEmail: email.trim() } })
     } catch (error) {
       if (error instanceof ApiError && (error.status === 409 || error.code === 'EMAIL_ALREADY_EXISTS')) {
         setEmailCheck('taken')

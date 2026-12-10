@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { KAKAO_LOGIN_URL, login } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import Button from '@/components/Button'
@@ -21,9 +21,12 @@ function getErrorMessage(error: unknown) {
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
+  const location = useLocation()
+  // 회원가입 직후 넘어온 경우 가입한 이메일
+  const signedUpEmail = (location.state as { signedUpEmail?: string } | null)?.signedUpEmail
+  const [email, setEmail] = useState(signedUpEmail ?? '')
   const [password, setPassword] = useState('')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(signedUpEmail ? '회원가입이 완료됐어요. 로그인해 주세요.' : '')
   const [submitting, setSubmitting] = useState(false)
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
