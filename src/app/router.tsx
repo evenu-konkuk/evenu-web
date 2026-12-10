@@ -2,9 +2,10 @@ import { createBrowserRouter } from 'react-router'
 import MobileLayout from '@/components/MobileLayout'
 import LoginPage from '@/features/auth/pages/LoginPage'
 import SignupPage from '@/features/auth/pages/SignupPage'
+import CalculatingPage from '@/features/calculating/pages/CalculatingPage'
 import HomePage from '@/features/home/pages/HomePage'
-import MyPage from '@/features/mypage/pages/MyPage'
 import CreateMeetingPage from '@/features/meeting/pages/CreateMeetingPage'
+import MyPage from '@/features/mypage/pages/MyPage'
 import InvitePage from '@/features/invite/pages/InvitePage'
 import OnboardingPage from '@/features/onboarding/pages/OnboardingPage'
 import WaitingRoomPage from '@/features/room/pages/WaitingRoomPage'
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
       { path: '/onboarding', element: <OnboardingPage /> },
       { path: '/meetings/new', element: <CreateMeetingPage /> },
       { path: '/meetings/:meetingId', element: <WaitingRoomPage /> },
+      { path: '/meetings/:meetingId/calculating', element: <CalculatingPage /> },
       { path: '/r/:inviteCode', element: <InvitePage /> },
       { path: '/mypage', element: <MyPage /> },
     ],
