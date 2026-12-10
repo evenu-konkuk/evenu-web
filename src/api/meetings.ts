@@ -85,6 +85,28 @@ export interface CalculationStarted {
   stage: string
 }
 
+export type CalculationStage =
+  | 'CHECKING_ORIGINS'
+  | 'SELECTING_CANDIDATES'
+  | 'CALCULATING_ROUTES'
+  | 'RANKING'
+  | 'COMPLETED'
+  | 'FAILED'
+
+export interface CalculationProgress {
+  calculation_id: string
+  meeting_id: number
+  status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED'
+  stage: CalculationStage
+  message?: string
+  error_code?: string
+}
+
+/** 추천 계산 상태 조회 (GET /api/v1/meetings/{meetingId}/calculations/{calculationId}) — SSE 가 끊겼을 때 확인용 */
+export function getCalculation(meetingId: number, calculationId: string) {
+  return apiFetch<CalculationProgress>(`/api/v1/meetings/${meetingId}/calculations/${calculationId}`)
+}
+
 /** 약속방 상세 조회 (GET /api/v1/meetings/{meetingId}) — 참여자만 가능 */
 export function getMeeting(meetingId: number) {
   return apiFetch<MeetingDetail>(`/api/v1/meetings/${meetingId}`)
