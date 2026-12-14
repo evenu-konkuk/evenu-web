@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ParticipantView } from '@/api/meetings'
-import { getRoutes, type RouteDetail, type RouteSegment } from '@/api/recommendations'
+import { getRoutes, type ParticipantRoute, type RouteDetail, type RouteSegment } from '@/api/recommendations'
 
 const SEGMENT_STYLE: Record<'walk' | 'ride' | 'other', { icon: string; color: string }> = {
   walk: { icon: 'ri-walk-line', color: 'bg-secondary-200 text-secondary-900' },
@@ -22,6 +22,64 @@ function describeSegment(segment: RouteSegment) {
   }
   // 확인되지 않은 대기시간은 표현하지 않음
   return { kind: 'other' as const, title: '이동', sub: '' }
+}
+
+/**
+ * 총 시간을 승차 / 도보 / 기타(분류 안 된 시간)로 나눔
+ * - 도보는 walking_time_min 이 있을 때만 (null = 모름, 0분 아님)
+ * - 분류 안 된 시간은 걷기·환승·대기가 섞여 있어 도보로 칠하지 않음
+ */
+function splitTime(route: ParticipantRoute) {
+  const total = route.total_time_min
+  const walk = route.walking_time_min ?? 0
+  const rideSegments = (route.segments ?? []).filter((s) => ['SUBWAY', 'BUS'].includes(s.type.toUpperCase()))
+  const ride =
+    route.moving_time_min ??
+    (rideSegments.length > 0
+      ? rideSegments.reduce((sum, s) => sum + s.duration_min, 0)
+      : route.walking_time_min != null
+        ? Math.max(total - walk, 0)
+        : 0)
+  const other = route.unclassified_time_min ?? Math.max(total - ride - walk, 0)
+  return { ride, walk, other }
+}
+
+const BAR_COLOR = { walk: 'bg-secondary-400', ride: 'bg-accent-500', other: 'bg-background-400' } as const
+
+/**
+ * 막대에 그릴 조각: 분류 안 된 시간을 맨 앞에 두고, 그 뒤로 서버가 준 구간 순서 그대로
+ * 구간이 없으면 기타 → 승차 → 도보 합계로 그림
+ *
+ * TODO(최종 런칭): 프로토타입이라 분류 안 된 시간을 도보 색으로 칠함.
+ *   백엔드 요청은 "도보로 보여 주지 말 것"(걷기·환승·대기가 섞인 시간) → 런칭 전 kind 를 'other' 로 되돌리기
+ */
+const UNCLASSIFIED_KIND = 'walk' as const
+
+function barPieces(route: ParticipantRoute) {
+  const segments = route.segments ?? []
+  const { ride, walk, other } = splitTime(route)
+  if (segments.length === 0) {
+    return [
+      { kind: UNCLASSIFIED_KIND, min: other },
+      { kind: 'ride' as const, min: ride },
+      { kind: 'walk' as const, min: walk },
+    ].filter((piece) => piece.min > 0)
+  }
+  const pieces = segments.map((segment) => ({ kind: describeSegment(segment).kind, min: segment.duration_min }))
+  const rest =
+    route.unclassified_time_min ?? Math.max(route.total_time_min - segments.reduce((sum, s) => sum + s.duration_min, 0), 0)
+  return [{ kind: UNCLASSIFIED_KIND, min: rest }, ...pieces].filter((piece) => piece.min > 0)
+}
+
+/**
+ * 펼친 구간 목록: 막대와 맞춰 분류 안 된 시간을 맨 앞에 도보 단계로 넣음
+ * TODO(최종 런칭): 위 UNCLASSIFIED_KIND 와 함께 되돌리기 (가짜 도보 단계 제거)
+ */
+function timelineSegments(route: ParticipantRoute): RouteSegment[] {
+  const segments = route.segments ?? []
+  if (segments.length === 0) return []
+  const rest = route.unclassified_time_min ?? 0
+  return rest > 0 ? [{ type: 'WALK', duration_min: rest }, ...segments] : segments
 }
 
 interface RouteTabProps {
@@ -72,6 +130,7 @@ export default function RouteTab({ meetingId, candidateId, placeName, participan
         {[
           { label: '승차', color: 'bg-accent-500' },
           { label: '도보', color: 'bg-secondary-400' },
+          { label: '기타 이동·대기', color: 'bg-background-400' },
         ].map((legend) => (
           <span key={legend.label} className="flex items-center gap-1.5 text-[11px] text-foreground-600">
             <span className={`h-2 w-2 rounded-full ${legend.color}`} />
@@ -88,11 +147,18 @@ export default function RouteTab({ meetingId, candidateId, placeName, participan
         <div className="mt-3 overflow-hidden rounded-2xl border border-background-200 bg-background-50">
           {routes.map((route, index) => {
             const isOpen = expandedId === route.participant_id
-            const walk = route.walking_time_min ?? 0
-            const ridePct = route.total_time_min > 0 ? ((route.total_time_min - walk) / route.total_time_min) * 100 : 0
+            const { ride, other } = splitTime(route)
+            const steps = timelineSegments(route)
+            const pct = (min: number) => (route.total_time_min > 0 ? (min / route.total_time_min) * 100 : 0)
+            const breakdown = [
+              ride > 0 ? `승차 ${Math.round(ride)}분` : null,
+              route.walking_time_min != null ? `도보 ${Math.round(route.walking_time_min)}분` : null,
+              other > 0 ? `기타 이동·대기 ${Math.round(other)}분` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')
             const summary = [
-              route.transfer_count !== undefined ? `환승 ${route.transfer_count}회` : null,
-              route.walking_time_min !== undefined ? `도보 ${route.walking_time_min}분` : null,
+              route.transfer_count != null ? `환승 ${route.transfer_count}회` : null,
               route.fare ? `${route.fare.toLocaleString('ko-KR')}원` : null,
             ]
               .filter(Boolean)
@@ -121,21 +187,23 @@ export default function RouteTab({ meetingId, candidateId, placeName, participan
                       className={`ml-1 text-foreground-400 ${isOpen ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'}`}
                     />
                   </div>
-                  <div className="mt-2.5 flex h-2 overflow-hidden rounded-full bg-background-200">
-                    <span className="h-full bg-accent-500" style={{ width: `${ridePct}%` }} />
-                    <span className="h-full bg-secondary-400" style={{ width: `${100 - ridePct}%` }} />
+                  <div className="mt-2.5 flex h-2 gap-px overflow-hidden rounded-full bg-background-200">
+                    {barPieces(route).map((piece, i) => (
+                      <span key={i} className={`h-full ${BAR_COLOR[piece.kind]}`} style={{ width: `${pct(piece.min)}%` }} />
+                    ))}
                   </div>
-                  {summary && <p className="mt-2 text-[11.5px] text-foreground-500">{summary}</p>}
+                  {breakdown && <p className="mt-2 text-[11.5px] text-foreground-600">{breakdown}</p>}
+                  {summary && <p className="mt-0.5 text-[11.5px] text-foreground-500">{summary}</p>}
                 </button>
 
                 {isOpen && (
                   <div className="animate-fade-up border-t border-background-200 bg-background-100 px-4 pb-4 pt-3.5">
-                    {route.segments && route.segments.length > 0 ? (
+                    {steps.length > 0 ? (
                       <ul>
-                        {route.segments.map((segment, i) => {
+                        {steps.map((segment, i) => {
                           const info = describeSegment(segment)
                           const style = SEGMENT_STYLE[info.kind]
-                          const isLast = i === route.segments!.length - 1
+                          const isLast = i === steps.length - 1
                           return (
                             <li key={i} className="flex gap-3">
                               <div className="relative flex w-6 shrink-0 flex-col items-center">

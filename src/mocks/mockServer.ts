@@ -381,8 +381,23 @@ async function handle(method: string, path: string, query: URLSearchParams, body
         candidate_id: candidate.candidate_id,
         place_name: candidate.place_name,
         time_basis: 'UNSCHEDULED',
-        routes: candidate.participant_times.map((t) => {
+        routes: candidate.participant_times.map((t, i) => {
           const from = meeting.participants.find((p) => p.participant_id === t.participant_id)?.origin?.place_name ?? '출발지'
+          // 실제 서버 형태: 지하철 시간만 알고 도보는 null, 나머지는 분류 안 된 시간
+          if (i % 2 === 0) {
+            const subway = Math.round(t.total_time_min * 0.57)
+            return {
+              participant_id: t.participant_id,
+              label: t.label,
+              total_time_min: t.total_time_min,
+              moving_time_min: subway,
+              walking_time_min: null,
+              unclassified_time_min: Math.round((t.total_time_min - subway) * 10) / 10,
+              transfer_count: 1,
+              fare: 1550,
+              segments: [{ type: 'SUBWAY', line: '2호선', from, to: candidate.place_name, duration_min: subway }],
+            }
+          }
           return {
             participant_id: t.participant_id,
             label: t.label,

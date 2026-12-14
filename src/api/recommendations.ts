@@ -60,7 +60,12 @@ export interface ParticipantRoute {
   participant_id: number
   label: string
   total_time_min: number
-  walking_time_min?: number
+  /** 승차(지하철·버스) 시간 = segments 시간 합 */
+  moving_time_min?: number
+  /** 카카오 응답에 도보 단계가 없으면 null (0분이 아님) */
+  walking_time_min?: number | null
+  /** 카카오 총 시간 − 단계 시간 합 (0 이상, 소수 둘째 자리 분). 걷기·환승·대기가 섞여 있어 도보로 표시하지 않음 */
+  unclassified_time_min?: number
   transfer_count?: number
   fare?: number
   /** 시각 미지정 경로라 실제 출발 권장 시각이 아님 → 화면에 표시하지 않음 */
