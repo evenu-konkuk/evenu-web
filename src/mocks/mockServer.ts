@@ -213,6 +213,13 @@ async function handle(method: string, path: string, query: URLSearchParams, body
   }
   if (path === '/api/v1/auth/signup')
     return json({ user_id: 2, nickname: body.nickname, email: body.email, onboarding_required: true }, 201)
+  // 카카오 최초 가입 (더미: /signup/kakao 로 직접 들어가 확인)
+  if (path === '/api/v1/auth/kakao/signup' && method === 'GET')
+    return json({ nickname: '카카오친구', csrf_header: 'X-XSRF-TOKEN', csrf_token: 'mock-csrf-token' })
+  if (path === '/api/v1/auth/kakao/signup' && method === 'POST') {
+    loggedIn = true
+    return json({ user_id: 3, nickname: body.nickname ?? '카카오친구', login_type: 'KAKAO', onboarding_required: true })
+  }
   if (path === '/api/v1/auth/email-availability') return json({ email: query.get('email'), available: true })
   if (!loggedIn && path.startsWith('/api/v1/members')) return error(401, 'UNAUTHORIZED', '로그인이 필요합니다.')
 

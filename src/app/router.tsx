@@ -1,6 +1,8 @@
 import { createBrowserRouter } from 'react-router'
 import MobileLayout from '@/components/MobileLayout'
+import KakaoSignupPage from '@/features/auth/pages/KakaoSignupPage'
 import LoginPage from '@/features/auth/pages/LoginPage'
+import { KAKAO_SIGNUP_PATH } from '@/features/auth/useKakaoSignupRedirect'
 import SignupPage from '@/features/auth/pages/SignupPage'
 import CalculatingPage from '@/features/calculating/pages/CalculatingPage'
 import ConfirmedPage from '@/features/confirmed/pages/ConfirmedPage'
@@ -21,6 +23,7 @@ export const router = createBrowserRouter([
       { path: '/home', element: <HomePage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/signup', element: <SignupPage /> },
+      { path: KAKAO_SIGNUP_PATH, element: <KakaoSignupPage /> },
       { path: '/onboarding', element: <OnboardingPage /> },
       { path: '/meetings/new', element: <CreateMeetingPage /> },
       { path: '/meetings/:meetingId', element: <WaitingRoomPage /> },
