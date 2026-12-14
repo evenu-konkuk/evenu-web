@@ -174,6 +174,7 @@ function meetingView(meeting: MockMeeting): MeetingDetail & { confirmed_candidat
   const completed = meeting.participants.filter((p) => p.origin).length
   return {
     meeting_id: meeting.meeting_id,
+    invite_code: meeting.invite_code,
     name: meeting.name,
     meeting_at: meeting.meeting_at,
     purposes: meeting.purposes,

@@ -60,6 +60,8 @@ export interface ParticipantView {
 
 export interface MeetingDetail {
   meeting_id: number
+  /** 초대 코드 (/r/{invite_code}) */
+  invite_code?: string
   name: string
   meeting_at: string
   purposes: Purpose[]

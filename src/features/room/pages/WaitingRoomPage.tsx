@@ -189,7 +189,9 @@ export default function WaitingRoomPage() {
   // 한 번 계산해서 결과가 있으면 "다시 찾기"
   const calculatedBefore = meeting.status === 'RESULT'
   const incomplete = meeting.participant_count - completed
-  const inviteUrl = session.inviteCode ? `${window.location.origin}/r/${session.inviteCode}` : ''
+  // 상세 응답의 초대 코드를 우선 사용 (다른 기기·주소에서도 초대 가능), 없으면 이 브라우저에 저장된 코드
+  const inviteCode = meeting.invite_code ?? session.inviteCode
+  const inviteUrl = inviteCode ? `${window.location.origin}/r/${inviteCode}` : ''
 
   return (
     <div className="flex flex-1 flex-col">
