@@ -16,6 +16,7 @@ import PageHeader from '@/components/PageHeader'
 import { findMe } from '@/features/room/findMe'
 import { formatMeetingTime } from '@/features/room/formatMeetingAt'
 import { getMeetingSession } from '@/features/room/meetingSession'
+import { useKakaoShare } from '@/features/share/useKakaoShare'
 
 const round = (value: number) => Math.round(value * 10) / 10
 
@@ -31,6 +32,7 @@ export default function ConfirmedPage() {
   const [toast, setToast] = useState('')
   const [cancelling, setCancelling] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
+  const shareToKakao = useKakaoShare()
 
   const load = useCallback(
     () =>
@@ -104,19 +106,17 @@ export default function ConfirmedPage() {
     }
   }
 
-  // TODO: 카카오 JavaScript 키가 정해지면 Kakao SDK 공유로 교체. 지금은 휴대폰 공유 창(Web Share)을 띄움
+  // 공개 결과 화면이 아직 없고 shareUrl 은 확정한 기기에만 있어서, 참여자가 약속방으로 들어올 수 있는 초대 링크를 보냄
   const share = async () => {
     if (!meeting) return
-    const text = `${meeting.name} · ${formatMeetingTime(meeting.meeting_at)} · ${placeName}에서 만나요`
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'evenu 약속 확정', text, ...(shareUrl ? { url: shareUrl } : {}) })
-      } catch {
-        // 사용자가 공유 창을 닫은 경우
-      }
-    } else {
-      await copyLink()
-    }
+    const inviteCode = meeting.invite_code ?? session.inviteCode
+    const shared = await shareToKakao({
+      title: `${placeName}에서 만나요`,
+      description: `${meeting.name}\n약속 ${formatMeetingTime(meeting.meeting_at)}`,
+      url: inviteCode ? `${window.location.origin}/r/${inviteCode}` : window.location.origin,
+      buttonTitle: '약속 확인하기',
+    })
+    if (!shared) await copyLink()
   }
 
   const handleCancel = async () => {

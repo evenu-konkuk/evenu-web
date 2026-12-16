@@ -1,13 +1,17 @@
 import { useState } from 'react'
+import { useKakaoShare } from '@/features/share/useKakaoShare'
+import { formatMeetingTime } from '../formatMeetingAt'
 
 interface InviteBoxProps {
   inviteUrl: string
   meetingName: string
+  meetingAt: string
   onMessage: (message: string) => void
 }
 
-export default function InviteBox({ inviteUrl, meetingName, onMessage }: InviteBoxProps) {
+export default function InviteBox({ inviteUrl, meetingName, meetingAt, onMessage }: InviteBoxProps) {
   const [copied, setCopied] = useState(false)
+  const shareToKakao = useKakaoShare()
 
   const copy = async () => {
     try {
@@ -20,17 +24,14 @@ export default function InviteBox({ inviteUrl, meetingName, onMessage }: InviteB
     }
   }
 
-  // TODO: 카카오 JavaScript 키가 정해지면 Kakao SDK 공유로 교체. 지금은 휴대폰 공유 창(Web Share)을 띄움
   const share = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'evenu 약속 초대', text: `${meetingName}에 초대합니다.`, url: inviteUrl })
-      } catch {
-        // 사용자가 공유 창을 닫은 경우
-      }
-    } else {
-      await copy()
-    }
+    const shared = await shareToKakao({
+      title: `${meetingName}에 초대합니다`,
+      description: `약속 ${formatMeetingTime(meetingAt)}\n출발지만 입력하면 모두에게 공평한 장소를 찾아드려요.`,
+      url: inviteUrl,
+      buttonTitle: '약속 참여하기',
+    })
+    if (!shared) await copy()
   }
 
   return (

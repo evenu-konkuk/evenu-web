@@ -229,7 +229,14 @@ export default function WaitingRoomPage() {
           onRemove={isHost ? setRemoveTarget : undefined}
         />
 
-        {inviteUrl && <InviteBox inviteUrl={inviteUrl} meetingName={meeting.name} onMessage={setToast} />}
+        {inviteUrl && (
+          <InviteBox
+            inviteUrl={inviteUrl}
+            meetingName={meeting.name}
+            meetingAt={meeting.meeting_at}
+            onMessage={setToast}
+          />
+        )}
 
         {isHost && (
           <div className="mt-3 rounded-xl border border-background-200 px-4 py-3">
