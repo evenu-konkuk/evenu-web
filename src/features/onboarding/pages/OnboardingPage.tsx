@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError } from '@/api/client'
-import { createMyOrigin, type OriginLabel } from '@/api/origins'
+import { createMyOrigin, getMyOrigins, type MemberOrigin, type OriginLabel } from '@/api/origins'
 import type { Place } from '@/api/places'
 import Button from '@/components/Button'
 import PageHeader from '@/components/PageHeader'
 import PlaceSearchField from '@/components/PlaceSearchField'
 import OriginLabelChips from '../components/OriginLabelChips'
+import SavedOrigins from '../components/SavedOrigins'
 
 /** 받침 유무에 따라 '으로' / '로' 를 붙임 (ㄹ 받침은 '로') */
 function withRo(word: string) {
@@ -18,10 +19,30 @@ function withRo(word: string) {
 
 export default function OnboardingPage() {
   const navigate = useNavigate()
+  // null: 불러오는 중. 저장된 출발지가 있으면 입력 화면 대신 목록을 보여줌
+  const [savedOrigins, setSavedOrigins] = useState<MemberOrigin[] | null>(null)
+  const [loggedIn, setLoggedIn] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [label, setLabel] = useState<OriginLabel>('HOME')
   const [selected, setSelected] = useState<Place | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+
+  useEffect(() => {
+    let ignore = false
+    getMyOrigins()
+      .then(({ origins }) => !ignore && setSavedOrigins(origins))
+      .catch((error) => {
+        if (ignore) return
+        if (error instanceof ApiError && error.status === 401) {
+          setLoggedIn(false)
+          setSavedOrigins([])
+        } else setLoadError(true)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [])
 
   const handleStart = async () => {
     if (!selected) return
@@ -48,9 +69,22 @@ export default function OnboardingPage() {
     }
   }
 
+  if (!savedOrigins) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <PageHeader title="기본 출발지" backTo="/home" />
+        <p className="flex flex-1 items-center justify-center px-5 text-center text-[13px] text-foreground-500">
+          {loadError ? '출발지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.' : '출발지를 불러오는 중이에요…'}
+        </p>
+      </div>
+    )
+  }
+
+  if (savedOrigins.length > 0) return <SavedOrigins initialOrigins={savedOrigins} />
+
   return (
     <div className="flex flex-1 flex-col">
-      <PageHeader title="기본 출발지" backTo="/login" />
+      <PageHeader title="기본 출발지" backTo={loggedIn ? '/home' : '/login'} />
 
       <main className="flex-1 px-5 pb-4">
         <div className="flex items-center gap-2 text-[11px] font-semibold text-foreground-400">
