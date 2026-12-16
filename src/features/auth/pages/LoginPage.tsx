@@ -103,17 +103,17 @@ export default function LoginPage() {
         </form>
 
         <div className="mt-7">
-          <Button variant="kakao" size="lg" onClick={() => window.location.assign(KAKAO_LOGIN_URL)}>
-            <i className="ri-kakao-talk-fill text-lg" />
-            카카오로 시작하기
+          <Button type="submit" form="login-form" size="lg" disabled={submitting}>
+            {submitting ? '로그인 중…' : '이메일로 로그인'}
           </Button>
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-background-200" />
             <span className="text-[11px] text-foreground-400">또는</span>
             <span className="h-px flex-1 bg-background-200" />
           </div>
-          <Button type="submit" form="login-form" size="lg" disabled={submitting}>
-            {submitting ? '로그인 중…' : '이메일로 로그인'}
+          <Button variant="kakao" size="lg" onClick={() => window.location.assign(KAKAO_LOGIN_URL)}>
+            <i className="ri-kakao-talk-fill text-lg" />
+            카카오로 시작하기
           </Button>
         </div>
       </main>
