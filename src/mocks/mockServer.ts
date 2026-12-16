@@ -184,7 +184,7 @@ function meetingView(meeting: MockMeeting): MeetingDetail & { confirmed_candidat
     participant_count: meeting.participants.length,
     origin_completed_count: completed,
     needs_recalculation: meeting.needs_recalculation,
-    participants: meeting.participants.map(({ origin: _origin, ...view }) => view),
+    participants: meeting.participants.map(({ origin, ...view }) => ({ ...view, origin_place_name: origin?.place_name ?? null })),
     confirmed_candidate: meeting.confirmed
       ? { candidate_id: meeting.confirmed.candidate_id, place_name: meeting.confirmed.place_name, rank: meeting.confirmed.rank }
       : undefined,

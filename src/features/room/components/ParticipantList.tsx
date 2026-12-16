@@ -3,7 +3,7 @@ import type { MeetingDetail, ParticipantView } from '@/api/meetings'
 interface ParticipantListProps {
   meeting: MeetingDetail
   myParticipantId?: number
-  /** 내 출발지 이름 (참여자 목록 API에는 출발지 이름이 없어서 내 것만 표시) */
+  /** 내 출발지 이름 (응답에 origin_place_name이 없을 때 대신 표시) */
   myOriginName?: string
   /** 방장일 때만 넘김: 넘기면 내보내기 버튼이 보임 */
   onRemove?: (participant: ParticipantView) => void
@@ -25,8 +25,8 @@ export default function ParticipantList({ meeting, myParticipantId, myOriginName
         {participants.map((p) => {
           const entered = p.origin_status === 'COMPLETED'
           const isMe = p.participant_id === myParticipantId
-          let originText = '아직 출발지를 입력하지 않았어요'
-          if (entered) originText = (isMe && myOriginName) || '출발지 입력 완료'
+          let originText = '출발지 입력중...'
+          if (entered) originText = p.origin_place_name || (isMe && myOriginName) || '출발지 입력 완료'
 
           return (
             <li

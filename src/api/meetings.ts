@@ -56,6 +56,8 @@ export interface ParticipantView {
   is_host: boolean
   /** COMPLETED | PENDING */
   origin_status: string
+  /** 입력한 출발지 이름 (미입력이면 없음) */
+  origin_place_name?: string | null
 }
 
 export interface MeetingDetail {
