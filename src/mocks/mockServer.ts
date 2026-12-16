@@ -309,6 +309,7 @@ async function handle(method: string, path: string, query: URLSearchParams, body
         status: meeting.status,
         already_joined: !!me(meeting),
         can_join: meeting.participants.length < meeting.capacity && meeting.status !== 'CONFIRMED',
+        participants: meeting.participants.map(({ label, nickname, origin_status }) => ({ label, nickname, origin_status })),
       })
     }
     const nickname = m[3] === 'guest' ? (body.nickname as string) : myNickname()

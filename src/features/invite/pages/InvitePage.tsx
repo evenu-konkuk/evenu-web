@@ -7,6 +7,7 @@ import Button from '@/components/Button'
 import PageHeader from '@/components/PageHeader'
 import { saveMeetingSession } from '@/features/room/meetingSession'
 import InvitationCard from '../components/InvitationCard'
+import InvitationParticipantList from '../components/InvitationParticipantList'
 
 /** 참여할 수 없을 때 보여줄 이유 */
 function closedReason(invitation: InvitationDetail) {
@@ -98,6 +99,7 @@ export default function InvitePage() {
             {invitation.participant_count} / {invitation.capacity}
           </span>
         </div>
+        {invitation.participants.length > 0 && <InvitationParticipantList participants={invitation.participants} />}
 
         {canJoin && showNickname && !isLoggedIn && (
           <div className="mt-5 rounded-xl border border-background-200 bg-background-50 p-4">

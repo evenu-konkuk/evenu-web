@@ -1,6 +1,14 @@
 import { apiFetch } from './client'
 import type { MeetingStatus, Purpose } from './meetings'
 
+export interface InvitationParticipant {
+  /** A, B, C … */
+  label: string
+  nickname: string
+  /** COMPLETED | PENDING */
+  origin_status: string
+}
+
 export interface InvitationDetail {
   meeting_id: number
   meeting_name: string
@@ -14,6 +22,8 @@ export interface InvitationDetail {
   already_joined: boolean
   /** 지금 새로 참여할 수 있는지 (정원, 약속 상태 기준) */
   can_join: boolean
+  /** 현재 참여자 목록 (만료된 약속이면 빈 배열) */
+  participants: InvitationParticipant[]
 }
 
 export interface MemberJoinResponse {
