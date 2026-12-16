@@ -12,10 +12,11 @@ const STATUS_TEXT: Record<MeetingStatus, string> = {
 
 interface MeetingSummaryCardProps {
   meeting: MeetingDetail
-  isHost: boolean
+  /** 방장일 때만 넘김: 넘기면 수정 버튼이 보임 */
+  onEdit?: () => void
 }
 
-export default function MeetingSummaryCard({ meeting, isHost }: MeetingSummaryCardProps) {
+export default function MeetingSummaryCard({ meeting, onEdit }: MeetingSummaryCardProps) {
   const tags = [...meeting.purposes.map((p) => PURPOSE_LABELS[p]), `${meeting.capacity}명`]
 
   return (
@@ -31,10 +32,10 @@ export default function MeetingSummaryCard({ meeting, isHost }: MeetingSummaryCa
           </h1>
           <p className="mt-1 text-[12px] text-accent-800">{formatMeetingAt(meeting.meeting_at)}</p>
         </div>
-        {isHost && (
-          // TODO: 약속 정보 수정 화면이 정해지면 연결 (PATCH /api/v1/meetings/{meetingId})
+        {onEdit && (
           <button
             type="button"
+            onClick={onEdit}
             className="flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-accent-300 bg-background-50 px-2.5 py-1.5 text-[11.5px] font-medium text-accent-800 hover:bg-accent-50"
           >
             <i className="ri-edit-line" />

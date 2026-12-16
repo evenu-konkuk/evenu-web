@@ -118,6 +118,14 @@ export function getMeeting(meetingId: number) {
   return apiFetch<MeetingDetail>(`/api/v1/meetings/${meetingId}`)
 }
 
+/** 바꿀 항목만 보냄. name 이 빈 문자열이면 서버가 날짜로 이름을 만듦 */
+export type UpdateMeetingRequest = Partial<CreateMeetingRequest>
+
+/** 약속방 수정 (PATCH /api/v1/meetings/{meetingId}) — 방장만, 확정 상태에서는 이름만 */
+export function updateMeeting(meetingId: number, body: UpdateMeetingRequest) {
+  return apiFetch<void>(`/api/v1/meetings/${meetingId}`, { method: 'PATCH', body: JSON.stringify(body) })
+}
+
 /** 본인 출발지 조회 (GET /api/v1/meetings/{meetingId}/participants/me/origin) — 없으면 404 */
 export function getMyMeetingOrigin(meetingId: number) {
   return apiFetch<OriginLocation>(`/api/v1/meetings/${meetingId}/participants/me/origin`)

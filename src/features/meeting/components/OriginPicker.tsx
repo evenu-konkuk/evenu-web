@@ -7,10 +7,18 @@ interface OriginPickerProps {
   /** 기본 출발지에서 불러온 값인지 */
   fromDefault: boolean
   loading: boolean
+  /** 출발지가 없을 때 안내 */
+  emptyHint?: string
   onChange: (value: OriginLocation) => void
 }
 
-export default function OriginPicker({ value, fromDefault, loading, onChange }: OriginPickerProps) {
+export default function OriginPicker({
+  value,
+  fromDefault,
+  loading,
+  emptyHint = '저장한 기본 출발지가 없어요. 역이나 장소를 검색해 주세요.',
+  onChange,
+}: OriginPickerProps) {
   const [searching, setSearching] = useState(false)
   // 불러올 출발지가 없으면 바로 검색창을 보여줌
   const showSearch = searching || (!loading && !value)
@@ -18,7 +26,7 @@ export default function OriginPicker({ value, fromDefault, loading, onChange }: 
   let hint = ''
   if (loading) hint = '기본 출발지를 불러오는 중이에요.'
   else if (value && fromDefault) hint = '마이페이지에 저장한 기본 출발지를 불러왔어요.'
-  else if (!value) hint = '저장한 기본 출발지가 없어요. 역이나 장소를 검색해 주세요.'
+  else if (!value) hint = emptyHint
 
   return (
     <div>

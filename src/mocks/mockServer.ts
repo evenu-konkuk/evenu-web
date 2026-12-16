@@ -330,6 +330,15 @@ async function handle(method: string, path: string, query: URLSearchParams, body
     const mine = me(meeting)
     if (!mine) return error(403, 'NOT_PARTICIPANT', '해당 약속방의 참여자가 아닙니다.')
 
+    if (rest === '' && method === 'PATCH') {
+      if (!mine.is_host) return error(403, 'NOT_HOST', '방장만 수정할 수 있습니다.')
+      if (typeof body.capacity === 'number' && body.capacity < meeting.participants.length)
+        return error(409, 'CAPACITY_TOO_SMALL', '현재 참여 인원보다 적게 줄일 수 없습니다.')
+      if (meeting.status === 'RESULT' && (body.meeting_at || body.purposes)) meeting.needs_recalculation = true
+      Object.assign(meeting, body, body.name === '' ? { name: '날짜로 만든 약속' } : {})
+      emit(meeting.meeting_id, 'MEETING_UPDATED')
+      return noContent()
+    }
     if (rest === '') return json(meetingView(meeting))
 
     if (rest === '/participants/me/origin') {

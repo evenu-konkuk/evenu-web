@@ -10,14 +10,17 @@ import {
   removeParticipant,
   saveMyMeetingOrigin,
   startCalculation,
+  updateMeeting,
   type MeetingDetail,
   type OriginLocation,
   type ParticipantView,
+  type UpdateMeetingRequest,
 } from '@/api/meetings'
 import type { Place } from '@/api/places'
 import Button from '@/components/Button'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import PageHeader from '@/components/PageHeader'
+import EditMeetingSheet from '../components/EditMeetingSheet'
 import InviteBox from '../components/InviteBox'
 import MeetingSummaryCard from '../components/MeetingSummaryCard'
 import OriginSheet from '../components/OriginSheet'
@@ -46,6 +49,7 @@ export default function WaitingRoomPage() {
   const [myNickname, setMyNickname] = useState<string | null>(null)
   const [toast, setToast] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
   const [savingOrigin, setSavingOrigin] = useState(false)
   const [starting, setStarting] = useState(false)
   // 확인 모달: 내보낼 참여자 / 미입력자 제외 계산 확인
@@ -129,6 +133,26 @@ export default function WaitingRoomPage() {
     }
   }
 
+  const saveOrigin = async (origin: OriginLocation) => {
+    const saved = await saveMyMeetingOrigin(meetingId, origin)
+    saveMeetingSession(meetingId, { participantId: saved.participant_id })
+    setSession(getMeetingSession(meetingId))
+    setMyOrigin(origin)
+  }
+
+  // 실패하면 수정 시트가 열린 채로 이유를 보여줌
+  const handleEdit = async (changes: UpdateMeetingRequest | null, origin: OriginLocation | null) => {
+    try {
+      if (changes) await updateMeeting(meetingId, changes)
+      if (origin) await saveOrigin(origin)
+      setEditOpen(false)
+      setToast('약속 정보를 수정했어요.')
+    } finally {
+      // 일부만 저장됐어도 화면을 서버와 맞춤
+      void refresh()
+    }
+  }
+
   const handleSaveOrigin = async (place: Place) => {
     const origin = {
       place_name: place.place_name,
@@ -138,10 +162,7 @@ export default function WaitingRoomPage() {
     }
     setSavingOrigin(true)
     try {
-      const saved = await saveMyMeetingOrigin(meetingId, origin)
-      saveMeetingSession(meetingId, { participantId: saved.participant_id })
-      setSession(getMeetingSession(meetingId))
-      setMyOrigin(origin)
+      await saveOrigin(origin)
       setSheetOpen(false)
       setToast('출발지를 저장했어요.')
       refresh()
@@ -220,7 +241,7 @@ export default function WaitingRoomPage() {
       )}
 
       <main className="flex-1 px-5 pb-5">
-        <MeetingSummaryCard meeting={meeting} isHost={isHost} />
+        <MeetingSummaryCard meeting={meeting} onEdit={isHost ? () => setEditOpen(true) : undefined} />
 
         <ParticipantList
           meeting={meeting}
@@ -308,6 +329,15 @@ export default function WaitingRoomPage() {
           <br />
           나중에 입력하면 다시 계산할 수 있어요.
         </ConfirmDialog>
+      )}
+
+      {editOpen && (
+        <EditMeetingSheet
+          meeting={meeting}
+          myOrigin={myOrigin}
+          onClose={() => setEditOpen(false)}
+          onSave={handleEdit}
+        />
       )}
 
       {sheetOpen && (
